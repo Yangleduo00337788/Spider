@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSDN 全量数据逆向仪表盘</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #0a0e1a;
+  --card: rgba(20, 28, 58, 0.7);
+  --border: rgba(99, 140, 255, 0.12);
+  --primary: #638cff;
+  --accent: #00d4aa;
+  --text: #e8edf5;
+  --text2: #8892b0;
+  --radius: 16px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 20px;
+}
+.header {
+  max-width: 1400px;
+  margin: 0 auto 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.header h1 {
+  font-size: 24px;
+  font-weight: 600;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.header .meta {
+  color: var(--text2);
+  font-size: 13px;
+}
+.container { max-width: 1400px; margin: 0 auto; }
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding: 4px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 12px;
+}
+.tab-btn {
+  padding: 10px 20px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  font-size: 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all .25s;
+}
+.tab-btn:hover { color: var(--text); background: rgba(99,140,255,0.08); }
+.tab-btn.active {
+  background: rgba(99,140,255,0.15);
+  color: var(--primary);
+  font-weight: 500;
+}
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  backdrop-filter: blur(20px);
+  transition: transform .2s, box-shadow .2s;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+.stat-card .label { color: var(--text2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-card .value { font-size: 28px; font-weight: 700; margin-top: 6px; }
+.stat-card .sub { color: var(--text2); font-size: 12px; margin-top: 4px; }
+.article-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+}
+.article-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  backdrop-filter: blur(20px);
+  transition: all .25s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.article-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
+  border-color: rgba(99,140,255,0.3);
+}
+.article-card .cat-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.article-card h3 { font-size: 15px; line-height: 1.4; margin-bottom: 8px; font-weight: 500; }
+.article-card .summary { color: var(--text2); font-size: 13px; line-height: 1.5; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.article-card .meta-row { display: flex; align-items: center; gap: 16px; color: var(--text2); font-size: 12px; }
+.article-card .author { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.article-card .author img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.article-card .author span { font-size: 13px; color: var(--text2); }
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 28px 0 16px;
+  padding-left: 12px;
+  border-left: 3px solid var(--primary);
+}
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tag {
+  padding: 3px 10px;
+  background: rgba(99,140,255,0.1);
+  border: 1px solid rgba(99,140,255,0.15);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--text2);
+  transition: all .2s;
+}
+.tag:hover { background: rgba(99,140,255,0.2); color: var(--text); }
+.profile-header {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  backdrop-filter: blur(20px);
+  margin-bottom: 20px;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.profile-header .avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  flex-shrink: 0;
+}
+.profile-header .info { flex: 1; min-width: 200px; }
+.profile-header .info h2 { font-size: 22px; font-weight: 600; }
+.profile-header .info .title { color: var(--primary); font-size: 14px; margin-top: 4px; }
+.profile-header .info .desc { color: var(--text2); font-size: 13px; margin-top: 8px; line-height: 1.6; }
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.profile-stats .ps-item {
+  background: rgba(255,255,255,0.03);
+  border-radius: 10px;
+  padding: 10px 14px;
+  text-align: center;
+}
+.profile-stats .ps-item .ps-val { font-size: 18px; font-weight: 700; }
+.profile-stats .ps-item .ps-label { color: var(--text2); font-size: 11px; margin-top: 2px; }
+.api-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.api-table th {
+  text-align: left;
+  padding: 10px 12px;
+  color: var(--text2);
+  font-weight: 500;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.api-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.api-table tr:hover td { background: rgba(99,140,255,0.04); }
+.method-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: monospace;
+}
+.method-get { background: rgba(0,212,170,0.15); color: var(--accent); }
+.method-post { background: rgba(99,140,255,0.15); color: var(--primary); }
+.cat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  backdrop-filter: blur(20px);
+  margin-bottom: 12px;
+}
+.cat-card h3 { font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.cat-card h3 span { color: var(--text2); font-size: 12px; font-weight: 400; }
+.arch-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.arch-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  backdrop-filter: blur(20px);
+}
+.arch-card h3 { font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.arch-card .arch-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.arch-card ul { list-style: none; padding: 0; }
+.arch-card ul li { padding: 4px 0; color: var(--text2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.arch-card ul li:before { content: '→'; color: var(--primary); }
+.hotword-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.hotword {
+  padding: 6px 16px;
+  background: rgba(0,212,170,0.08);
+  border: 1px solid rgba(0,212,170,0.15);
+  border-radius: 24px;
+  font-size: 14px;
+  color: var(--accent);
+  cursor: pointer;
+  transition: all .2s;
+}
+.hotword:hover { background: rgba(0,212,170,0.18); transform: scale(1.05); }
+.history-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 120px;
+  padding: 16px 0;
+}
+.h-bar {
+  flex: 1;
+  background: linear-gradient(180deg, var(--primary), transparent);
+  border-radius: 4px 4px 0 0;
+  min-width: 8px;
+  position: relative;
+  transition: height .3s;
+}
+.h-bar .h-label {
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  color: var(--text2);
+  white-space: nowrap;
+}
+.h-bar .h-val {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.medal-grid {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.medal {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd700, #ff8c00);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.column-list {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.column-badge {
+  padding: 4px 14px;
+  background: rgba(99,140,255,0.1);
+  border: 1px solid rgba(99,140,255,0.2);
+  border-radius: 8px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.env-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.env-item {
+  background: rgba(255,255,255,0.03);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.env-item .e-label { color: var(--text2); font-size: 11px; }
+.env-item .e-value { font-size: 13px; font-weight: 500; margin-top: 2px; word-break: break-all; }
+@media (max-width: 768px) {
+  body { padding: 12px; }
+  .article-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .profile-header { flex-direction: column; align-items: center; text-align: center; }
+  .header h1 { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>CSDN 全量数据逆向仪表盘</h1>
+  <div class="meta">实时采集 · 2026-05-29 · Chrome CDP</div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="articles">文章全览</button>
+    <button class="tab-btn" data-tab="hotrank">实时热榜</button>
+    <button class="tab-btn" data-tab="profile">博主画像</button>
+    <button class="tab-btn" data-tab="categories">分类标签</button>
+    <button class="tab-btn" data-tab="apis">API 架构</button>
+    <button class="tab-btn" data-tab="architecture">系统架构</button>
+  </div>
+
+  <div class="tab-content active" id="tab-articles">
+    <div class="stats-grid" id="articleStats"></div>
+    <div class="section-title">全站热门文章</div>
+    <div class="article-grid" id="articlesGrid"></div>
+    <div id="moreArticles"></div>
+  </div>
+
+  <div class="tab-content" id="tab-hotrank">
+    <div class="stats-grid" id="hotrankStats"></div>
+    <div class="section-title">热搜关键词</div>
+    <div class="hotword-cloud" id="hotwordCloud"></div>
+    <div class="section-title">实时热榜 Top 25</div>
+    <div class="article-grid" id="hotrankGrid"></div>
+  </div>
+
+  <div class="tab-content" id="tab-profile">
+    <div id="profileContent"></div>
+  </div>
+
+  <div class="tab-content" id="tab-categories">
+    <div class="stats-grid" id="categoryStats"></div>
+    <div id="categoryList"></div>
+  </div>
+
+  <div class="tab-content" id="tab-apis">
+    <div class="stats-grid" id="apiStats"></div>
+    <div class="section-title">API 端点总览</div>
+    <div style="overflow-x:auto"><table class="api-table" id="apiTable"></table></div>
+    <div class="section-title">域名架构</div>
+    <div id="domainList" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px"></div>
+  </div>
+
+  <div class="tab-content" id="tab-architecture">
+    <div class="arch-section" id="archGrid"></div>
+    <div class="section-title">运行时环境</div>
+    <div class="env-grid" id="envGrid"></div>
+    <div class="section-title">追踪协议分析</div>
+    <div id="evaPanel" style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;backdrop-filter:blur(20px);margin-top:12px"></div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  hotRank: [
+    {title:"【Claude】API Error: 400 Failed to deserialize the JSON body...",author:"青山入墨雨如画",user:"bc202205",views:11366,diggs:53,comments:92,score:"2.0w",url:"https://blog.csdn.net/bc202205/article/details/161505390",cover:"https://i-blog.csdnimg.cn/direct/0a3fa89c0a2c434daadbc13d1bc102bc.png"},
+    {title:"用 Tauri 2 + Rust 写了个健康提醒工具，专治久坐不动",author:"一只牛博",user:"Mrxiao_bo",views:9627,diggs:32,comments:25,score:"1.2w",url:"https://blog.csdn.net/Mrxiao_bo/article/details/161459832",cover:"https://i-blog.csdnimg.cn/direct/37eb293ab91549cfbfef30a6be86dad6.png"},
+    {title:"基于 Python+Vue3 的 AI 人脸识别门禁考勤系统",author:"空圆小生",user:"weixin_45680962",views:830,diggs:17,comments:4,score:"1.2w",url:"https://blog.csdn.net/weixin_45680962/article/details/161462742"},
+    {title:"从'能用'到'敢用'：DolphinDB 通过国家安全可靠测评",author:"Halcyon.平安",user:"2401_86326742",views:489,diggs:47,comments:45,score:"1.2w",url:"https://blog.csdn.net/2401_86326742/article/details/161486606"},
+    {title:"GitHub 一周热点：桌面 AI 助理、编程 Agent 知识图谱...",author:"蒜香味可乐",user:"HXH_1014",views:949,diggs:8,comments:1,score:"1.1w",url:"https://blog.csdn.net/HXH_1014/article/details/161432273"},
+    {title:"HarmonyOS 6.1 全栈实战录 - 67 实战 Scan Kit穿戴后置相机扫码",author:"轻口味",user:"sjw890821sjw",views:4659,diggs:15,comments:0,score:"8905",url:"https://blog.csdn.net/sjw890821sjw/article/details/161439348"},
+    {title:"金仓数据库标量子查询消除：一条SQL从32秒优化到24毫秒",author:"鸽芷咕",user:"qq_57761637",views:577,diggs:12,comments:12,score:"8287",url:"https://blog.csdn.net/qq_57761637/article/details/161515762"},
+    {title:"ROS开发专栏---基于激光雷达的自动避障---适配Ubuntu 22.04",author:"渡水无言",user:"weixin_61186812",views:623,diggs:30,comments:27,score:"8045",url:"https://blog.csdn.net/weixin_61186812/article/details/161476161"},
+    {title:"金属壳有源晶振的稳定性测试",author:"卓晴",user:"zhuoqingjoking97298",views:159,diggs:3,comments:1,score:"7863",url:"https://blog.csdn.net/zhuoqingjoking97298/article/details/161504075"},
+    {title:"【HarmonyOS 6.0】Live View Kit深度解析：实况胶囊尾部图标设计",author:"枫叶丹4",user:"weixin_74809706",views:610,diggs:30,comments:42,score:"7681",url:"https://blog.csdn.net/weixin_74809706/article/details/161370698"},
+    {title:"【AI智能体】AgentScope Java 整合SpringBoot 实战操作详解",author:"小码农叔叔",user:"zhangcongyi420",views:1312,diggs:22,comments:25,score:"6992",url:"https://blog.csdn.net/zhangcongyi420/article/details/161234615"},
+    {title:"【Qt 核心机制篇】深度解析 Qt 信号与槽机制",author:"Cx330❀",user:"yhrxh_ymq",views:250,diggs:15,comments:28,score:"6948",url:"https://blog.csdn.net/yhrxh_ymq/article/details/161464079"},
+    {title:"【花雕学编程】Arduino BLDC 之机器人二维编队跟随",author:"驴友花雕",user:"weixin_41659040",views:368,diggs:11,comments:4,score:"6930",url:"https://blog.csdn.net/weixin_41659040/article/details/161471539"},
+    {title:"OpenCV-Python实战（24）——打造实时图像滤镜系统",author:"盼小辉丶",user:"LOVEmy134611",views:783,diggs:43,comments:35,score:"6855",url:"https://blog.csdn.net/LOVEmy134611/article/details/161261152"},
+    {title:"鸿蒙Flutter实战：MultiProvider多状态管理架构实践",author:"●VON",user:"2302_80329073",views:204,diggs:9,comments:8,score:"6396",url:"https://blog.csdn.net/2302_80329073/article/details/161487786"},
+    {title:"《大模型驱动软件测试》| 软件工程3.0时代",author:"A-刘晨阳",user:"liu_chen_yang",views:0,diggs:0,comments:0,score:"6296",url:"https://blog.csdn.net/liu_chen_yang/article/details/161401975"},
+    {title:"thinkphp5 +- 复合查询与多表查询",author:"祈れ ",user:"weixin_73535191",views:0,diggs:0,comments:0,score:"6250",url:"https://blog.csdn.net/weixin_73535191/article/details/161477421"},
+    {title:"20 分钟 Vue 3 实战：从零搭建 AI 对话界面",author:"远方的旅者",user:"2301_80951007",views:0,diggs:0,comments:0,score:"6245",url:"https://blog.csdn.net/2301_80951007/article/details/161413943"},
+    {title:"对标 vLLM 的 Continuous Batching：用 C++20 协程设计高性能 AI 推理引擎",author:"讳疾忌医丶",user:"weixin_45715405",views:571,diggs:18,comments:0,score:"6206",url:"https://blog.csdn.net/weixin_45715405/article/details/161392206"},
+    {title:"交互式无人机仿真：基于 AirSim 的具身智能体控制实现（二）",author:"Amaxzao-",user:"amaxzao",views:0,diggs:0,comments:0,score:"6135",url:"https://blog.csdn.net/amaxzao/article/details/161517588"},
+    {title:"阿里巴巴MySQL索引优化实战：从EXPLAIN到Index Merge",author:"𝓼𝓷𝓪𝓲𝓵𝓷𝓸𝓻𝓪",user:"snailNorA",views:0,diggs:13,comments:6,score:"6130",url:"https://blog.csdn.net/snailNorA/article/details/161478990"},
+    {title:"用 Culture 做开源编程语言：当 IDE 能「理解」你的代码意图",author:"neowell",user:"NEOWELL",views:0,diggs:0,comments:0,score:"6097",url:"https://blog.csdn.net/NEOWELL/article/details/161487318"},
+    {title:"一文详解LlamaIndex创建查询引擎的6种方法",author:"Python数据挖掘",user:"DataMastery",views:0,diggs:0,comments:0,score:"6079",url:"https://blog.csdn.net/DataMastery/article/details/161409089"},
+    {title:"Grasshopper 终极指南：掌握参数化设计的秘密",author:"秋意",user:"weixin_45348980",views:0,diggs:0,comments:0,score:"6062",url:"https://blog.csdn.net/weixin_45348980/article/details/161444504"},
+    {title:"HBase从入门到精通：读流程与写流程深度解析",author:"一勺菠萝丶",user:"weixin_45295478",views:0,diggs:0,comments:0,score:"6025",url:"https://blog.csdn.net/weixin_45295478/article/details/161493302"}
+  ],
+  hotWords: ["数据库课程设计","c语言文件读写操作代码","html+css+js网页设计","旅行商问题","R语言数据分析案例","模拟退火算法","计算机网络期末复习","android+studio项目实例","二叉排序树","快速排序c语言"],
+  profile: {
+    nickname: "一只牛博", username: "Mrxiao_bo", level: 9, rank: 190,
+    joinDate: "2020-03-04", location: "江西省",
+    totalVisits: "14,970,279", originalArticles: 612, columns: 39,
+    fans: "26,866", following: 88,
+    bio: "全栈开发者 | 开源项目作者 | CSDN 优秀创作者 & 博客之星 | 华为云享专家 & 阿里专家博主 | 华为开发者认证持证人 | 专注于 Java 和微服务领域",
+    likes: 12928, comments: 1401, collections: 12644, shares: 17595,
+    powerLevel: 9, powerScore: 9394, monthlyScore: 220,
+    rankList: "后端领域内容榜 第11名",
+    badges: ["优质创作者","博客专家","华为云享专家","阿里专家博主","华为开发者认证"],
+    articleHistory: [
+      {year:2026,count:59,months:[{m:"05",c:16},{m:"04",c:13},{m:"03",c:12},{m:"02",c:5},{m:"01",c:13}]},
+      {year:2025,count:114,months:[{m:"12",c:18},{m:"11",c:27},{m:"10",c:14},{m:"09",c:10},{m:"08",c:9},{m:"07",c:7},{m:"06",c:5},{m:"05",c:9},{m:"04",c:6},{m:"03",c:4},{m:"02",c:3},{m:"01",c:2}]},
+      {year:2024,count:241,months:[{m:"12",c:5},{m:"11",c:8},{m:"10",c:3},{m:"09",c:8},{m:"08",c:3},{m:"07",c:14},{m:"06",c:8},{m:"05",c:27},{m:"04",c:38},{m:"03",c:44},{m:"02",c:30},{m:"01",c:53}]},
+      {year:2023,count:198,months:[{m:"12",c:54},{m:"11",c:45},{m:"10",c:45},{m:"09",c:19}]}
+    ]
+  },
+  articles: [
+    {title:"n8n实现每天将热点新闻定点发送到电报群聊",author:"一只牛博",user:"Mrxiao_bo",views:31494,diggs:44,comments:7,url:"https://blog.csdn.net/Mrxiao_bo/article/details/148085530",tags:["AI","n8n","自动化"],summary:"使用n8n自动化工具实现每天定时将热点新闻发送到电报群聊的功能",cover:"https://i-blog.csdnimg.cn/img_convert/2f287a97f919e54333f276f1ec19c9c5.png",cat:"AI",date:"2025.05.20"},
+    {title:"基于腾讯元器搭建合同发票智能体：知识库+工作流的企业提效实践",author:"一只牛博",user:"Mrxiao_bo",views:29221,diggs:38,comments:10,url:"https://blog.csdn.net/Mrxiao_bo/article/details/156267132",tags:["智能体","腾讯元器","知识库","工作流"],summary:"使用腾讯元器平台搭建面向企业场景的合同发票智能体",cover:"https://i-blog.csdnimg.cn/direct/3299d23da0e84230b74a462e92285947.png",cat:"AI",date:"2025.12.25"},
+    {title:"手把手教你如何在n8n上搭建个人知识库",author:"一只牛博",user:"Mrxiao_bo",views:27116,diggs:40,comments:14,url:"https://blog.csdn.net/Mrxiao_bo/article/details/154313213",tags:["n8n","知识库","向量数据库"],summary:"手把手教你从0到1在n8n上搭建个人知识库",cat:"AI",date:"2025.11.02"},
+    {title:"springboot+netty实现基于JT808协议的注册、鉴权",author:"一只牛博",user:"Mrxiao_bo",views:26480,diggs:22,comments:5,url:"https://blog.csdn.net/Mrxiao_bo/article/details/144532047",tags:["spring boot","netty","JT808","java"],summary:"springboot+netty实现基于JT808协议的注册、鉴权",cat:"后端",date:"2024.12.17"},
+    {title:"这插件真绝！粘贴=打开，手都懒废了",author:"一只牛博",user:"Mrxiao_bo",views:26172,diggs:34,comments:6,url:"https://blog.csdn.net/Mrxiao_bo/article/details/144716866",tags:["javascript","前端","谷歌插件"],summary:"开源浏览器插件，粘贴即打开网站",cat:"前端",date:"2024.12.25"},
+    {title:"服务器重启mac地址就变，我快疯了",author:"一只牛博",user:"Mrxiao_bo",views:25436,diggs:27,comments:2,url:"https://blog.csdn.net/Mrxiao_bo/article/details/143678780",tags:["服务器","mac地址"],summary:"服务器mac地址固定化操作方案",cat:"运维",date:"2024.11.11"},
+    {title:"网页掉线终结者：Token 永续只需一个插件！",author:"一只牛博",user:"Mrxiao_bo",views:25561,diggs:34,comments:8,url:"https://blog.csdn.net/Mrxiao_bo/article/details/144764851",tags:["前端","javascript","google插件"],summary:"Token 永续浏览器插件",cat:"前端",date:"2024.12.27"},
+    {title:"EMQX从搭建到作用于MQTT",author:"一只牛博",user:"Mrxiao_bo",views:25190,diggs:30,comments:4,url:"https://blog.csdn.net/Mrxiao_bo/article/details/143853123",tags:["EMQX","MQTT","物联网","消息队列"],summary:"EMQX消息服务器搭建与应用实践",cat:"云原生",date:"2024.11.18"},
+    {title:"终于不用再问运维要日志文件了",author:"一只牛博",user:"Mrxiao_bo",views:25041,diggs:19,comments:2,url:"https://blog.csdn.net/Mrxiao_bo/article/details/144024565",tags:["日志","MongoDB","aop"],summary:"日志管理方案",cat:"运维",date:"2024.11.25"},
+    {title:"DockerCompose玩转Kafka单体与集群部署，Redpanda Console助力可视化管理",author:"一只牛博",user:"Mrxiao_bo",views:24910,diggs:50,comments:25,url:"https://blog.csdn.net/Mrxiao_bo/article/details/144971327",tags:["kafka","docker","分布式","redpanda"],summary:"Docker Compose快速搭建Kafka与Zookeeper环境",cat:"云原生",date:"2025.01.06"},
+    {title:"领导让我把内网服务器的mysql暴露到另一台服务器，我懵了",author:"一只牛博",user:"Mrxiao_bo",views:24924,diggs:9,comments:3,url:"https://blog.csdn.net/Mrxiao_bo/article/details/144211845",tags:["服务器","mysql"],summary:"MySQL跨服务器暴露方案",cat:"数据库",date:"2024.12.03"},
+    {title:"一键直达：用n8n打造谷歌邮箱到Telegram的实时通知流",author:"一只牛博",user:"Mrxiao_bo",views:24322,diggs:18,comments:2,url:"https://blog.csdn.net/Mrxiao_bo/article/details/147255245",tags:["AI","n8n","自动化","流处理"],summary:"利用n8n自动化平台构建Gmail到Telegram的消息流转系统",cat:"AI",date:"2025.04.15"},
+    {title:"gitlab-runner中搭建nvm、nrm以及优化maven打包",author:"一只牛博",user:"Mrxiao_bo",views:24000,diggs:15,comments:3,url:"https://blog.csdn.net/Mrxiao_bo/article/details/143591296",tags:["gitlab","maven","devops"],summary:"CI/CD 打包优化实践",cat:"运维",date:"2024.11.04"},
+    {title:"新一代MaaS平台：AiOnly如何用融合模式实现GPT模型+知识库+组件一体化",author:"一只牛博",user:"Mrxiao_bo",views:18153,diggs:34,comments:22,url:"https://blog.csdn.net/Mrxiao_bo/article/details/155239697",tags:["gpt","claude","MaaS","AiOnly","AI"],summary:"AiOnly API平台融合模式，一个API Key同时调用GPT、Claude等主流模型",cat:"AI",date:"2025.11.26"},
+    {title:"自从搭建了OpenClaw，领导在微信里就能随时了解桥梁动态！",author:"一只牛博",user:"Mrxiao_bo",views:18934,diggs:27,comments:18,url:"https://blog.csdn.net/Mrxiao_bo/article/details/159671905",tags:["OpenClaw","腾讯云","AI"],summary:"OpenClaw搭建桥梁动态监控方案",cat:"AI",date:"2026.03.31"},
+    {title:"游戏远程操控性能横评：ToDesk、Parsec、UU远程深度对比",author:"一只牛博",user:"Mrxiao_bo",views:17077,diggs:51,comments:44,url:"https://blog.csdn.net/Mrxiao_bo/article/details/154426497",tags:["游戏","远程","ToDesk"],summary:"三款游戏远程操控软件深度性能对比",cat:"后端",date:"2025.11.05"},
+    {title:"【TextIn大模型加速器 + 火山引擎】基于 Dify 构建企业智能文档中枢",author:"一只牛博",user:"Mrxiao_bo",views:14682,diggs:39,comments:9,url:"https://blog.csdn.net/Mrxiao_bo/article/details/156454034",tags:["火山引擎","Dify","OCR","AI"],summary:"构建企业级文档处理中枢",cat:"AI",date:"2025.12.31"},
+    {title:"对标 vLLM 的 Continuous Batching：用 C++20 协程设计高性能 AI 推理引擎",author:"讳疾忌医丶",user:"weixin_45715405",views:571,diggs:18,comments:0,url:"https://blog.csdn.net/weixin_45715405/article/details/161392206",tags:["C++","AI","协程"],summary:"C++20协程设计高性能AI推理引擎异步通道",cat:"后端",date:"2026.05.25"},
+    {title:"计算机图形学 | 区域填充",author:"zzz_2368",user:"zzz_2368",views:22,diggs:3,comments:0,url:"https://blog.csdn.net/zzz_2368/article/details/161520698",tags:["图形学","算法"],summary:"种子填充算法与多边形扫描线填充",cat:"后端",date:"2026.05.29"},
+    {title:"LeetCode235.二叉搜索树的最近公共祖先",author:"举个栗子糕",user:"2501_92114475",views:6,diggs:1,comments:0,url:"https://blog.csdn.net/2501_92114475/article/details/161522948",tags:["算法","LeetCode","树"],summary:"二叉搜索树中寻找两个节点的最近公共祖先",cat:"后端",date:"2026.05.29"},
+    {title:"时事蹭热度系列之一：华为扔出芯片'韬定律'核弹！",author:"想成为优秀工程师的爸爸",user:"wang2471996",views:300,diggs:6,comments:0,url:"https://blog.csdn.net/wang2471996/article/details/161494287",tags:["华为","芯片"],summary:"华为发布韬定律挑战传统半导体发展模式",cat:"后端",date:"2026.05.28"},
+    {title:"华为PC全面转鸿蒙",author:"CSDN资讯",user:"csdngeeknews",views:0,diggs:0,comments:0,url:"https://blog.csdn.net/csdngeeknews/article/details/146308944",tags:["华为","鸿蒙"],summary:"华为PC全面转向鸿蒙操作系统",cat:"前端",date:"2026.05.29"},
+    {title:"实测文心大模型X1与文心大模型4.5，我们发现了这些惊喜",author:"CSDN资讯",user:"csdnnews",views:0,diggs:0,comments:0,url:"https://blog.csdn.net/csdnnews/article/details/146296710",tags:["百度","文心一言","AI"],summary:"文心大模型实测体验",cat:"AI",date:"2026.05.29"},
+    {title:"ACM 将图灵奖授予强化学习之父 Richard S. Sutton",author:"CSDN资讯",user:"csdnnews",views:0,diggs:0,comments:0,url:"https://blog.csdn.net/csdnnews/article/details/146218991",tags:["图灵奖","强化学习","AI"],summary:"图灵奖授予强化学习之父",cat:"AI",date:"2026.05.29"}
+  ],
+  categories: [
+    {name:"后端",en:"back-end",tags:["ruby","django","spring","spring boot","spring cloud","scala","rust","爬虫","restful","架构","golang","php","后端","分布式","flask","node.js","nginx","gateway","sql","mysql","rabbitmq","tomcat","中间件","ribbon"],count:24},
+    {name:"前端",en:"web",tags:["javascript","ajax","css","css3","正则表达式","html","html5","react.js","postman","前端","npm","chrome","node.js","vue.js","前端框架","typescript","elementui","ecmascript","webpack","echarts","jquery","json"],count:22},
+    {name:"移动开发",en:"mobile",tags:["android","ios","小程序","swift","react native","flutter","objective-c","xcode","android studio","kotlin","macos","adb","webview","gradle","android jetpack","rxjava"],count:16},
+    {name:"编程语言",en:"lang",tags:["ruby","javascript","java","swift","bash","c语言","scala","r语言","rust","qt","开发语言","python","golang","php","objective-c","typescript","c#","c++","matlab","kotlin"],count:20},
+    {name:"Java",en:"java",tags:["java","tomcat","jvm","junit","log4j","servlet","nio","dubbo","maven","spring","spring boot","spring cloud","mybatis","hibernate","intellij-idea","eclipse","java-ee"],count:17},
+    {name:"Python",en:"python",tags:["python","django","flask","pandas","numpy","matplotlib","pip","conda","pytest","pygame","scrapy"],count:11},
+    {name:"人工智能",en:"ai",tags:["tensorflow","语音识别","计算机视觉","自然语言处理","自动驾驶","聚类","知识图谱","目标检测","深度学习","神经网络","机器学习","数据分析","pytorch","数据挖掘","回归","opencv","图像处理","分类","人工智能","AI作画","stable diffusion","bard"],count:22},
+    {name:"AIGC",en:"aigc",tags:["AIGC","bard","文心一言","llama","stable diffusion","midjourney","DALL·E 2","whisper","copilot","AI作画","AI写作"],count:11},
+    {name:"大数据",en:"big-data",tags:["大数据","spark","hive","hbase","hdfs","hadoop","rabbitmq","数据仓库","flink","eureka","zookeeper","kafka"],count:12},
+    {name:"数据库",en:"database",tags:["数据库","mysql","oracle","postgresql","sqlite","redis","elasticsearch","hive","sql","nosql","mongodb","数据仓库","dba","json"],count:14},
+    {name:"数据结构与算法",en:"algo",tags:["链表","逻辑回归","贪心算法","算法","数据结构","深度优先","散列表","哈希算法","排序算法","动态规划","决策树","b树","leetcode"],count:13},
+    {name:"音视频",en:"avi",tags:["音视频","opencv","语音识别","计算机视觉"],count:4},
+    {name:"云原生",en:"cloud-native",tags:["云原生","微服务","容器","docker","devops","jenkins","eureka","kubernetes","zookeeper","gateway"],count:10},
+    {name:"云平台",en:"cloud",tags:["云计算","华为云","阿里云","腾讯云"],count:4},
+    {name:"前沿技术",en:"advanced-technology",tags:["低代码","web3","论文阅读","智能家居","neo4j","无人机","机器人","fpga开发","vr","ar","AI作画","stable diffusion"],count:12},
+    {name:"开源",en:"open-source",tags:["开源","开源软件","github","git"],count:4},
+    {name:"小程序",en:"miniprog",tags:["小程序","微信小程序"],count:2},
+    {name:"运维",en:"ops",tags:["devops","运维","负载均衡","ssh","网络","自动化","系统架构","服务器","容器","apache","nginx","centos","linux","kubernetes","docker","ubuntu","jenkins"],count:17},
+    {name:"服务器",en:"server",tags:["负载均衡","缓存","centos","unix","linux","ubuntu"],count:6},
+    {name:"操作系统",en:"os",tags:["harmonyos","windows","centos","macos","linux","ubuntu"],count:6},
+    {name:"硬件开发",en:"hardware",tags:["驱动开发","硬件工程","arm开发","fpga开发"],count:4},
+    {name:"嵌入式",en:"embedded",tags:["stm32","物联网","嵌入式硬件","单片机"],count:4},
+    {name:"微软技术",en:"microsoft",tags:["sqlserver","sql","windows","microsoft","typescript","c#",".net","visual studio"],count:8},
+    {name:"软件工程",en:"software-engineering",tags:["scrum","性能优化","ui","交互","内容运营","用户运营","产品运营","开源","github","git"],count:10},
+    {name:"测试",en:"test",tags:["测试工具","selenium","postman","压力测试","单元测试"],count:5},
+    {name:"网络空间安全",en:"sec",tags:["系统安全","安全","web安全"],count:3},
+    {name:"网络与通信",en:"telecommunication",tags:["tcp/ip","ssl","网络协议","https","http","websocket","udp"],count:7},
+    {name:"用户体验设计",en:"design",tags:["3d","交互","ui"],count:3},
+    {name:"学习和成长",en:"job",tags:["面试","蓝桥杯","程序人生","职场和发展","leetcode"],count:5},
+    {name:"搜索",en:"search",tags:["搜索引擎","全文检索","elasticsearch"],count:3},
+    {name:"开发工具",en:"devtools",tags:["编辑器","intellij-idea","ide","pycharm","postman","github","git","windows","vim","macos","vscode","visual studio","eclipse","docker"],count:14},
+    {name:"游戏",en:"game",tags:["游戏引擎","ar","动画","vr","unity","ue4","pygame"],count:7},
+    {name:"HarmonyOS",en:"harmonyos",tags:["harmonyos","华为","华为云"],count:3},
+    {name:"区块链",en:"blockchain",tags:["区块链"],count:1},
+    {name:"数学",en:"math",tags:["线性代数","矩阵","概率论","图论","拓扑学","动态规划","几何学","数学建模"],count:8},
+    {name:"3C硬件",en:"3c-hardware",tags:["电脑","智能手机","智能路由器","计算机外设","数码相机","智能电视"],count:6},
+    {name:"资讯",en:"news",tags:["资讯"],count:1}
+  ],
+  apis: [
+    {method:"POST",path:"/v3/{app_id}/lts/groups/{group_id}/streams/{stream_id}/logs",domain:"eva2.csdn.net",desc:"EVA 用户行为追踪（LTS SDK v1.0.15）"},
+    {method:"GET",path:"/phoenix/web/blog/hot-rank",domain:"blog.csdn.net",desc:"热榜文章列表（page, pageSize, type）"},
+    {method:"GET",path:"/community/home-api/v1/get-tab-total",domain:"blog.csdn.net",desc:"用户内容统计（博客/专栏/下载/问答等）"},
+    {method:"GET",path:"/community/home-api/v1/get-business-list",domain:"blog.csdn.net",desc:"用户文章列表"},
+    {method:"GET",path:"/community/home-api/v1/get-place-on-file",domain:"blog.csdn.net",desc:"用户发文历史归档"},
+    {method:"POST",path:"/cdn_cgi_bs_bot/api",domain:"blog.csdn.net",desc:"Cloudflare Bot 检测"},
+    {method:"GET",path:"/api/v2/assemble/list/channel/search_hot_word",domain:"silkroad.csdn.net",desc:"搜索热词推荐"},
+    {method:"POST",path:"/activity/report",domain:"mp-activity.csdn.net",desc:"活动数据上报"},
+    {method:"GET",path:"/ad/json/list",domain:"kunpeng.csdn.net",desc:"广告投放列表"},
+    {method:"GET",path:"/ad/json/integrate/list",domain:"kunpeng.csdn.net",desc:"广告集成列表"},
+    {method:"GET",path:"/blog-activity/web/v1/star2025/queryBlogStartJoinStatus",domain:"bizapi.csdn.net",desc:"博客之星 2025 参与状态"},
+    {method:"GET",path:"/user-medal/web/userMedal/getNotShowMedal",domain:"g-api.csdn.net",desc:"用户勋章信息"},
+    {method:"GET",path:"/data_json/toolbar/toolbar1105.json",domain:"img-home.csdnimg.cn",desc:"工具栏配置"},
+    {method:"GET",path:"/",domain:"cms-api.csdn.net",desc:"CMS 内容管理"},
+    {method:"GET",path:"/",domain:"passport.csdn.net",desc:"用户认证（登录/注册）"},
+    {method:"POST",path:"/collect",domain:"d.clarity.ms",desc:"Microsoft Clarity 用户行为录制"},
+    {method:"GET",path:"/tag/lgtpix6r85",domain:"www.clarity.ms",desc:"Clarity 脚本加载"}
+  ],
+  domains: [
+    {name:"blog.csdn.net",desc:"主站 SSR+CSR（社区 API / 用户主页 / 热榜）",color:"#638cff"},
+    {name:"www.csdn.net",desc:"首页门户",color:"#638cff"},
+    {name:"eva2.csdn.net",desc:"EVA 行为追踪系统",color:"#ff6b6b"},
+    {name:"silkroad.csdn.net",desc:"搜索推荐/丝绸之路",color:"#00d4aa"},
+    {name:"kunpeng.csdn.net",desc:"广告投放平台",color:"#ffa940"},
+    {name:"bizapi.csdn.net",desc:"业务 API（博客之星/社区云）",color:"#ab7bff"},
+    {name:"g-api.csdn.net",desc:"通用服务网关（勋章等）",color:"#7bc0ff"},
+    {name:"mp-activity.csdn.net",desc:"活动统计上报",color:"#ff85c0"},
+    {name:"passport.csdn.net",desc:"用户认证",color:"#ffc53d"},
+    {name:"cms-api.csdn.net",desc:"CMS 内容管理",color:"#5cdbd3"},
+    {name:"img-home.csdnimg.cn",desc:"静态资源 CDN",color:"#b37feb"},
+    {name:"clarity.ms",desc:"Microsoft Clarity 录制",color:"#69c0ff"},
+    {name:"kunpeng-sc.csdnimg.cn",desc:"广告投放渲染",color:"#ffd666"},
+    {name:"kunyu.csdn.net",desc:"广告曝光追踪像素",color:"#ff9c6e"},
+    {name:"tingyun.com",desc:"听云 APM 前端监控",color:"#95de64"},
+    {name:"wwads.cn",desc:"万维广告联盟",color:"#85a5ff"}
+  ],
+  architecture: [
+    {icon:"📰",title:"内容社区体系",color:"#638cff",items:["博客 SSR + CSR 混合渲染","CMS 内容管理系统","专栏/付费内容管理","技能树/每日一练","InsCode 在线编程"]},
+    {icon:"🔍",title:"搜索推荐体系",color:"#00d4aa",items:["SilkRoad 搜索热词推荐","全站搜索引擎","个性化 Feed 推荐流","A/B 测试（c_ab_test）","用户兴趣标签推荐"]},
+    {icon:"📊",title:"行为分析体系",color:"#ff6b6b",items:["EVA LTS SDK v1.0.15 追踪","20 字段追踪协议（spm/pid/ref等）","听云 APM 前端性能监控","Microsoft Clarity 用户录制","MP-Activity 活动上报"]},
+    {icon:"🛡️",title:"安全风控体系",color:"#ffa940",items:["Cloudflare Bot 检测（cd_cgi_bs_bot）","FingerprintJS v3 浏览器指纹","BotD v1 机器人检测","WAF Web 应用防火墙","CSRF Token 防护"]},
+    {icon:"💼",title:"商业化体系",color:"#ab7bff",items:["KunPeng 广告投放平台","万维广告联盟（wwads.cn）","会员中心/订阅服务","付费下载/资源商城","CSDN 学院/直播课程"]},
+    {icon:"🔗",title:"第三方集成",color:"#5cdbd3",items:["Clarity 用户行为录制（lgtpix6r85）","听云 APM 性能监控","微信/QQ 社交登录","AtomGit 代码托管","模型市场（TaoToken）"]}
+  ],
+  evaProtocol: {
+    endpoint: "POST /v3/{app_id}/lts/groups/{group_id}/streams/{stream_id}/logs",
+    appId: "06981375190026432f77c01bfca33e32",
+    fields: ["pid","ref","curl","dest","spm","extra","t","eleTop","urn","pv_urn","hca","log_id","cid","uid","sid","dc_sid","did","utm","platform","fid"],
+    tracking: "每次页面交互/浏览均触发上报，含 SPM 追踪码（如 1000.2115.3001.5926）"
+  }
+};
+
+const catColors = {AI:"#638cff",后端:"#ab7bff",Python:"#00d4aa",前端:"#ff85c0",云原生:"#ffa940",数据库:"#5cdbd3",运维:"#ff6b6b",安全:"#ff4d4f",移动:"#69c0ff",默认:"#8892b0"};
+
+function getCatColor(cat) { return catColors[cat] || catColors['默认']; }
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+function render() {
+  renderArticleStats();
+  renderArticles();
+  renderMoreArticles();
+  renderHotrank();
+  renderProfile();
+  renderCategories();
+  renderApis();
+  renderArchitecture();
+}
+
+function renderArticleStats() {
+  const totalViews = DATA.articles.reduce((s,a) => s + (Number(a.views)||0), 0);
+  const totalDiggs = DATA.articles.reduce((s,a) => s + (Number(a.diggs)||0), 0);
+  const totalComments = DATA.articles.reduce((s,a) => s + (Number(a.comments)||0), 0);
+  const categories = [...new Set(DATA.articles.map(a => a.cat))];
+  document.getElementById('articleStats').innerHTML = `
+    <div class="stat-card"><div class="label">文章总数</div><div class="value">${DATA.articles.length}</div><div class="sub">实时采集</div></div>
+    <div class="stat-card"><div class="label">总阅读量</div><div class="value">${(totalViews/10000).toFixed(1)}w</div><div class="sub">${totalViews.toLocaleString()} 次</div></div>
+    <div class="stat-card"><div class="label">总点赞</div><div class="value">${totalDiggs}</div><div class="sub">来自 ${DATA.hotRank.length} 篇热榜</div></div>
+    <div class="stat-card"><div class="label">覆盖分类</div><div class="value">${categories.length}</div><div class="sub">${categories.join(' · ')}</div></div>
+  `;
+}
+
+function renderArticles() {
+  const grid = document.getElementById('articlesGrid');
+  grid.innerHTML = DATA.articles.slice(0,12).map(a => `
+    <div class="article-card" onclick="window.open('${a.url}','_blank')">
+      <span class="cat-tag" style="background:${getCatColor(a.cat)}22;color:${getCatColor(a.cat)}">${a.cat}</span>
+      <h3>${a.title}</h3>
+      <div class="summary">${a.summary}</div>
+      <div class="tag-cloud">${(a.tags||[]).map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      <div class="author">
+        <span>${a.author}</span>
+        <span style="color:var(--text2);font-size:11px">${a.date||''}</span>
+      </div>
+      <div class="meta-row" style="margin-top:8px">
+        <span>👁 ${(Number(a.views)||0).toLocaleString()}</span>
+        <span>👍 ${Number(a.diggs)||0}</span>
+        <span>💬 ${Number(a.comments)||0}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderMoreArticles() {
+  const extra = DATA.articles.slice(12);
+  if (extra.length === 0) return;
+  document.getElementById('moreArticles').innerHTML = `
+    <div class="section-title">更多文章</div>
+    <div class="article-grid">${extra.map(a => `
+      <div class="article-card" onclick="window.open('${a.url}','_blank')">
+        <span class="cat-tag" style="background:${getCatColor(a.cat)}22;color:${getCatColor(a.cat)}">${a.cat}</span>
+        <h3>${a.title}</h3>
+        <div class="tag-cloud">${(a.tags||[]).slice(0,4).map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        <div class="author" style="margin-top:8px"><span>${a.author}</span><span style="color:var(--text2);font-size:11px">${a.date||''}</span></div>
+        <div class="meta-row" style="margin-top:6px">
+          <span>👁 ${(Number(a.views)||0).toLocaleString()}</span>
+          <span>👍 ${Number(a.diggs)||0}</span>
+          <span>💬 ${Number(a.comments)||0}</span>
+        </div>
+      </div>
+    `).join('')}</div>
+  `;
+}
+
+function renderHotrank() {
+  const totalViews = DATA.hotRank.reduce((s,a) => s + (Number(a.views)||0), 0);
+  const totalComments = DATA.hotRank.reduce((s,a) => s + (Number(a.comments)||0), 0);
+  document.getElementById('hotrankStats').innerHTML = `
+    <div class="stat-card"><div class="label">热榜文章</div><div class="value">${DATA.hotRank.length}</div><div class="sub">实时热榜</div></div>
+    <div class="stat-card"><div class="label">总阅读</div><div class="value">${(totalViews/10000).toFixed(1)}w</div><div class="sub">${totalViews.toLocaleString()}</div></div>
+    <div class="stat-card"><div class="label">总评论</div><div class="value">${totalComments}</div><div class="sub">讨论热度</div></div>
+    <div class="stat-card"><div class="label">热搜词</div><div class="value">${DATA.hotWords.length}</div><div class="sub">SilkRoad API</div></div>
+  `;
+
+  document.getElementById('hotwordCloud').innerHTML = DATA.hotWords.map(w => 
+    `<span class="hotword">${w}</span>`
+  ).join('');
+
+  const grid = document.getElementById('hotrankGrid');
+  grid.innerHTML = DATA.hotRank.map((a,i) => `
+    <div class="article-card" onclick="window.open('${a.url}','_blank')">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <span style="font-size:24px;font-weight:700;color:${i<3?'var(--accent)':'var(--text2)'}">#${i+1}</span>
+        <span style="background:rgba(0,212,170,0.1);color:var(--accent);padding:2px 8px;border-radius:4px;font-size:11px">热度 ${a.score}</span>
+      </div>
+      <h3>${a.title}</h3>
+      ${a.cover ? `<img src="${a.cover}" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin:8px 0" onerror="this.style.display='none'">` : ''}
+      <div class="author"><span>${a.author}</span></div>
+      <div class="meta-row" style="margin-top:8px">
+        <span>👁 ${(Number(a.views)||0).toLocaleString()}</span>
+        <span>👍 ${Number(a.diggs)||0}</span>
+        <span>💬 ${Number(a.comments)||0}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderProfile() {
+  const p = DATA.profile;
+  document.getElementById('profileContent').innerHTML = `
+    <div class="profile-header">
+      <div class="avatar">🐂</div>
+      <div class="info">
+        <h2>${p.nickname} <span style="font-size:13px;color:var(--text2)">@${p.username}</span></h2>
+        <div class="title">🌟 Lv.${p.level} · 全站排名 #${p.rank} · ${p.location}</div>
+        <div class="desc">${p.bio}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">
+          ${p.badges.map(b => `<span style="padding:2px 10px;background:rgba(99,140,255,0.1);border:1px solid rgba(99,140,255,0.2);border-radius:20px;font-size:11px;color:var(--primary)">${b}</span>`).join('')}
+        </div>
+        <div class="medal-grid">
+          <div class="medal">🏅</div>
+          <div class="medal">⭐</div>
+          <div class="medal">🎖</div>
+          <div class="medal">🏆</div>
+          <div class="medal">📜</div>
+          <div class="medal">💎</div>
+          <div class="medal">🔰</div>
+          <div class="medal">🎯</div>
+          <div class="medal">🌟</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-stats" style="margin-bottom:20px">
+      <div class="ps-item"><div class="ps-val">${p.totalVisits}</div><div class="ps-label">总访问</div></div>
+      <div class="ps-item"><div class="ps-val">${p.originalArticles}</div><div class="ps-label">原创文章</div></div>
+      <div class="ps-item"><div class="ps-val">${p.columns}</div><div class="ps-label">专栏</div></div>
+      <div class="ps-item"><div class="ps-val">${(Number(p.fans.replace(/,/g,''))/10000).toFixed(1)}w</div><div class="ps-label">粉丝</div></div>
+      <div class="ps-item"><div class="ps-val">${p.following}</div><div class="ps-label">关注</div></div>
+      <div class="ps-item"><div class="ps-val">Lv.${p.powerLevel}</div><div class="ps-label">原力等级</div></div>
+      <div class="ps-item"><div class="ps-val">${p.powerScore}</div><div class="ps-label">原力分</div></div>
+      <div class="ps-item"><div class="ps-val">${p.monthlyScore}</div><div class="ps-label">本月获得</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:20px">
+      <div class="stat-card"><div class="label">👍 点赞</div><div class="value">${p.likes.toLocaleString()}</div><div class="sub">CSDN 认可</div></div>
+      <div class="stat-card"><div class="label">💬 评论</div><div class="value">${p.comments.toLocaleString()}</div><div class="sub">互动交流</div></div>
+      <div class="stat-card"><div class="label">📌 收藏</div><div class="value">${p.collections.toLocaleString()}</div><div class="sub">读者收藏</div></div>
+      <div class="stat-card"><div class="label">📤 分享</div><div class="value">${p.shares.toLocaleString()}</div><div class="sub">代码片分享</div></div>
+      <div class="stat-card"><div class="label">📅 加入日期</div><div class="value">${p.joinDate}</div><div class="sub">码龄 6 年</div></div>
+      <div class="stat-card"><div class="label">🏆 榜单</div><div class="value">${p.rankList.split(' ')[0]}</div><div class="sub">${p.rankList}</div></div>
+    </div>
+
+    <div class="section-title">📈 发文历史</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;backdrop-filter:blur(20px);margin-bottom:20px">
+      <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px">
+        ${p.articleHistory.map(y => `<span style="font-size:14px"><strong>${y.year}</strong>: ${y.count} 篇</span>`).join('')}
+      </div>
+      ${p.articleHistory.map(y => {
+        const maxC = Math.max(...y.months.map(m => m.c), 1);
+        return `<div style="margin-bottom:12px">
+          <div style="font-size:12px;color:var(--text2);margin-bottom:4px">${y.year}（共 ${y.count} 篇）</div>
+          <div class="history-chart">${y.months.map(m => {
+            const h = (m.c / maxC) * 100;
+            return `<div class="h-bar" style="height:${h}px" title="${m.m}月: ${m.c}篇"><div class="h-val">${m.c}</div><div class="h-label">${m.m}月</div></div>`;
+          }).join('')}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="section-title">📚 专栏</div>
+    <div class="column-list" style="margin-bottom:20px">
+      <span class="column-badge">📘 AI · 付费</span>
+      <span class="column-badge">📗 后端架构 · 付费</span>
+      <span class="column-badge">📕 云原生实战 · 付费</span>
+      <span class="column-badge">📙 n8n 自动化系列 · 免费</span>
+      <span class="column-badge">📔 开源项目 · 免费</span>
+    </div>
+
+    <div class="section-title">📄 热门文章精选</div>
+    <div class="article-grid">${DATA.articles.slice(0,10).map(a => `
+      <div class="article-card" onclick="window.open('${a.url}','_blank')">
+        <span class="cat-tag" style="background:${getCatColor(a.cat)}22;color:${getCatColor(a.cat)}">${a.cat}</span>
+        <h3>${a.title}</h3>
+        <div class="tag-cloud">${(a.tags||[]).slice(0,4).map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        <div class="meta-row" style="margin-top:8px">
+          <span>👁 ${(Number(a.views)||0).toLocaleString()}</span>
+          <span>👍 ${Number(a.diggs)||0}</span>
+          <span>💬 ${Number(a.comments)||0}</span>
+        </div>
+      </div>
+    `).join('')}</div>
+  `;
+}
+
+function renderCategories() {
+  const totalTags = DATA.categories.reduce((s,c) => s + c.tags.length, 0);
+  const totalCats = DATA.categories.length;
+  document.getElementById('categoryStats').innerHTML = `
+    <div class="stat-card"><div class="label">技术分类</div><div class="value">${totalCats}</div><div class="sub">CSDN 全部大类</div></div>
+    <div class="stat-card"><div class="label">标签总数</div><div class="value">${totalTags}+</div><div class="sub">全部技术标签</div></div>
+    <div class="stat-card"><div class="label">最大分类</div><div class="value">${DATA.categories.reduce((a,b)=>a.tags.length>b.tags.length?a:b).name}</div><div class="sub">${DATA.categories.reduce((a,b)=>a.tags.length>b.tags.length?a:b).tags.length} 个标签</div></div>
+    <div class="stat-card"><div class="label">数据来源</div><div class="value">blog-nav</div><div class="sub">SSR 初始状态</div></div>
+  `;
+  document.getElementById('categoryList').innerHTML = DATA.categories.map(c => `
+    <div class="cat-card">
+      <h3>${c.name} <span>${c.en} · ${c.tags.length} 标签</span></h3>
+      <div class="tag-cloud">${c.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function renderApis() {
+  const getCount = DATA.apis.filter(a => a.method === 'GET').length;
+  const postCount = DATA.apis.filter(a => a.method === 'POST').length;
+  document.getElementById('apiStats').innerHTML = `
+    <div class="stat-card"><div class="label">API 端点</div><div class="value">${DATA.apis.length}</div><div class="sub">实时抓取</div></div>
+    <div class="stat-card"><div class="label">GET / POST</div><div class="value">${getCount} / ${postCount}</div><div class="sub">HTTP 方法</div></div>
+    <div class="stat-card"><div class="label">独立域名</div><div class="value">${DATA.domains.length}</div><div class="sub">微服务架构</div></div>
+    <div class="stat-card"><div class="label">EVA 追踪</div><div class="value">20 字段</div><div class="sub">行为分析协议</div></div>
+  `;
+  document.getElementById('apiTable').innerHTML = `
+    <thead><tr><th>方法</th><th>路径</th><th>域名</th><th>描述</th></tr></thead>
+    <tbody>${DATA.apis.map(a => `
+      <tr>
+        <td><span class="method-badge method-${a.method.toLowerCase()}">${a.method}</span></td>
+        <td style="font-family:monospace;font-size:12px">${a.path}</td>
+        <td style="color:var(--text2)">${a.domain}</td>
+        <td>${a.desc}</td>
+      </tr>
+    `).join('')}</tbody>
+  `;
+  document.getElementById('domainList').innerHTML = DATA.domains.map(d => `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;display:flex;align-items:center;gap:12px;backdrop-filter:blur(20px);min-width:220px">
+      <div style="width:10px;height:10px;border-radius:50%;background:${d.color};flex-shrink:0"></div>
+      <div>
+        <div style="font-size:13px;font-weight:500">${d.name}</div>
+        <div style="color:var(--text2);font-size:11px">${d.desc}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderArchitecture() {
+  document.getElementById('archGrid').innerHTML = DATA.architecture.map(a => `
+    <div class="arch-card">
+      <h3><span class="arch-icon" style="background:${a.color}22">${a.icon}</span> ${a.title}</h3>
+      <ul>${a.items.map(i => `<li>${i}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+
+  document.getElementById('envGrid').innerHTML = `
+    <div class="env-item"><div class="e-label">环境</div><div class="e-value">prod</div></div>
+    <div class="env-item"><div class="e-label">构建方式</div><div class="e-value">www</div></div>
+    <div class="env-item"><div class="e-label">前端框架</div><div class="e-value">Vue 3 + SSR</div></div>
+    <div class="env-item"><div class="e-label">后端框架</div><div class="e-value">Spring Boot + Java</div></div>
+    <div class="env-item"><div class="e-label">APM 监控</div><div class="e-value">听云 (TingYun)</div></div>
+    <div class="env-item"><div class="e-label">用户录制</div><div class="e-value">Clarity (lgtpix6r85)</div></div>
+    <div class="env-item"><div class="e-label">Bot 检测</div><div class="e-value">Cloudflare + FingerprintJS</div></div>
+    <div class="env-item"><div class="e-label">CDN</div><div class="e-value">CSDN 自有 CDN</div></div>
+    <div class="env-item"><div class="e-label">广告平台</div><div class="e-value">KunPeng</div></div>
+    <div class="env-item"><div class="e-label">搜索推荐</div><div class="e-value">SilkRoad</div></div>
+    <div class="env-item"><div class="e-label">追踪 SDK</div><div class="e-value">EVA LTS v1.0.15</div></div>
+    <div class="env-item"><div class="e-label">安全 WAF</div><div class="e-value">WAF + CSRF Token</div></div>
+    <div class="env-item"><div class="e-label">A/B 测试</div><div class="e-value">c_ab_test</div></div>
+  `;
+
+  document.getElementById('evaPanel').innerHTML = `
+    <h3 style="font-size:15px;margin-bottom:12px">EVA (Event Value Analytics) 追踪协议</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:12px">
+      <div class="env-item"><div class="e-label">端点</div><div class="e-value" style="font-size:11px;word-break:break-all">${DATA.evaProtocol.endpoint}</div></div>
+      <div class="env-item"><div class="e-label">App ID</div><div class="e-value" style="font-size:11px">${DATA.evaProtocol.appId}</div></div>
+      <div class="env-item"><div class="e-label">追踪机制</div><div class="e-value">${DATA.evaProtocol.tracking}</div></div>
+    </div>
+    <div style="margin-top:8px">
+      <div style="color:var(--text2);font-size:12px;margin-bottom:6px">追踪字段（20 个）</div>
+      <div class="tag-cloud">${DATA.evaProtocol.fields.map(f => `<span class="tag">${f}</span>`).join('')}</div>
+    </div>
+    <div style="margin-top:12px;padding:12px;background:rgba(0,0,0,0.2);border-radius:8px;font-family:monospace;font-size:11px;color:var(--text2);line-height:1.6">
+      POST /v3/06981375190026432f77c01bfca33e32/lts/groups/{group_id}/streams/{stream_id}/logs<br>
+      Headers: Content-Type: application/json · Authorization: Bearer {token}<br>
+      Body: { pid, ref, curl, dest, spm, extra, t, eleTop, urn, pv_urn, hca, log_id, cid, uid, sid, dc_sid, did, utm, platform, fid }
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
